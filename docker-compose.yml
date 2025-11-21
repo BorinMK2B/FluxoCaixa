@@ -1,0 +1,88 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: fluxo_caixa_db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: fluxo_caixa
+    # Porta não exposta - serviços se comunicam pela rede interna
+    # ports:
+    #   - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - fluxo_caixa_network
+
+  lancamentos:
+    build:
+      context: .
+      dockerfile: apps/lancamentos/Dockerfile
+    container_name: fluxo_caixa_lancamentos
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      DB_NAME: fluxo_caixa
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - fluxo_caixa_network
+    restart: unless-stopped
+
+  consolidado:
+    build:
+      context: .
+      dockerfile: apps/consolidado/Dockerfile
+    container_name: fluxo_caixa_consolidado
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      DB_NAME: fluxo_caixa
+    ports:
+      - "3001:3001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - fluxo_caixa_network
+    restart: unless-stopped
+
+  k6:
+    image: grafana/k6:latest
+    container_name: fluxo_caixa_k6
+    volumes:
+      - ./infra/k6:/scripts:ro
+    working_dir: /scripts
+    networks:
+      - fluxo_caixa_network
+    environment:
+      BASE_URL: http://consolidado:3001
+      DATA_TESTE: 2025-11-19
+    profiles:
+      - load-test
+    # Não define command padrão, permite passar na execução
+
+volumes:
+  postgres_data:
+
+networks:
+  fluxo_caixa_network:
+    driver: bridge
+

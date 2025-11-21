@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json.schemastore.org/nest-cli",
+  "collection": "@nestjs/schematics",
+  "sourceRoot": "apps",
+  "compilerOptions": {
+    "deleteOutDir": true
+  },
+  "monorepo": true,
+  "root": "apps",
+  "projects": {
+    "lancamentos": {
+      "type": "application",
+      "root": "apps/lancamentos",
+      "entryFile": "main",
+      "sourceRoot": "apps/lancamentos/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/lancamentos/tsconfig.app.json"
+      }
+    },
+    "consolidado": {
+      "type": "application",
+      "root": "apps/consolidado",
+      "entryFile": "main",
+      "sourceRoot": "apps/consolidado/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/consolidado/tsconfig.app.json"
+      }
+    }
+  }
+}
+
